@@ -2703,6 +2703,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "craft-graph"
+version = "0.1.0"
+dependencies = [
+ "blake3",
+ "rayon",
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "craft-gridcraft-format"
 version = "0.1.0"
 dependencies = [
