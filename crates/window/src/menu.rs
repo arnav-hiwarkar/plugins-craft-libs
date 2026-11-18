@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::hash::Hash;
 
 use crate::list::{WindowId, WindowList};
+use crate::plugin::PluginWindows;
 
 /// What the app says about the document a window shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,6 +29,8 @@ pub struct MenuEntry {
     pub dirty: bool,
     /// The active (most recently focused) window: the one to check-mark.
     pub active: bool,
+    #[allow(missing_docs)]
+    pub owner: Option<String>,
 }
 
 /// The Window menu's entries, in the windows' opening order.
@@ -60,10 +63,22 @@ impl WindowMenu {
                 } else {
                     doc.name.clone()
                 };
-                MenuEntry { id: *id, title, dirty: doc.dirty, active: active == Some(*id) }
+                MenuEntry { id: *id, title, dirty: doc.dirty, active: active == Some(*id), owner: None }
             })
             .collect();
         Self { entries }
+    }
+
+    #[allow(missing_docs)]
+    pub fn with_plugins(mut self, plugins: &PluginWindows) -> Self {
+        self.entries.extend(plugins.iter().map(|(id, w)| MenuEntry {
+            id,
+            title: w.label(),
+            dirty: false,
+            active: false,
+            owner: Some(w.owner().name.clone()),
+        }));
+        self
     }
 
     /// The windows, in the order the menu lists them.

@@ -27,6 +27,8 @@
 //!
 //! Depends on no other Craft crate, except that `threemf` opens its package with `craft-opc`
 //! and reads its XML with `craft-xml`.
+//!
+//! [`buffer`] turns a [`Mesh`] into interleaved GPU vertex and index bytes with their layout and bounds.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 // The helpers the formats share are not all used by every subset of them.
@@ -35,6 +37,7 @@
     allow(dead_code, unused_imports)
 )]
 
+pub mod buffer;
 #[cfg(feature = "fbx")]
 pub mod fbx;
 #[cfg(feature = "gltf")]

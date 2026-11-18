@@ -176,3 +176,10 @@ Multi-window apps save the first window under `restore::MAIN`. Share one store b
 - The GNOME `button-layout` lookup (`gsettings`) runs behind the same bounded worker, so a stalled
   `gsettings` can't block startup either.
 - `#![forbid(unsafe_code)]`, and the never-crash lints the workspace requires.
+
+## Plugin windows
+
+`plugin::PluginWindows` keeps plugin OS windows (palette, floating, modal, full-screen, topmost, overlay). Each
+`PluginWindow` takes the app's frame decision (`plan`), is placed through `craft_behavior::placement::place`
+(`place`), and is listed in the Window menu as "Title — Plugin" with its owner (`WindowMenu::with_plugins`). Only the
+owning plugin, or the host, may retitle or close one; granting the window permissions is the host's job.

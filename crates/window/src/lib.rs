@@ -56,6 +56,10 @@
 //!
 //! [`restore`] (no egui) decides where a window opens, from the last session's geometry and the
 //! connected monitors, and keeps the `window.json` store beside `config.toml` on desktop (memory on the web).
+//!
+//! # Plugin windows
+//!
+//! [`plugin`] gives plugin OS windows the app's frame decision, title, placement and Window-menu entry.
 #![warn(missing_docs)]
 
 pub mod capture;
@@ -67,6 +71,7 @@ pub mod mac;
 mod menu;
 pub mod native;
 pub mod native_menu;
+pub mod plugin;
 pub mod policy;
 pub mod system;
 #[cfg(windows)]
@@ -77,6 +82,7 @@ pub mod restore;
 pub use list::{Closed, WindowId, WindowList};
 pub use lock_state::caps_lock;
 pub use menu::{Document, MenuEntry, WindowMenu};
+pub use plugin::{PluginWindow, PluginWindows};
 
 /// The environment-variable prefix an app overrides the frame with: `<PREFIX>_TITLEBAR`.
 ///
@@ -407,3 +413,6 @@ mod platform {
         fn event(_: &mut Self, _: &wl_registry::WlRegistry, _: wl_registry::Event, _: &GlobalListContents, _: &Connection, _: &QueueHandle<Self>) {}
     }
 }
+
+#[cfg(test)]
+mod tests;
