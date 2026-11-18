@@ -22,14 +22,14 @@ impl Subgraph {
                 if self.graph.edges.contains_key(target) || !taken.insert(*target) {
                     return Err(GraphError::InputTaken(*target));
                 }
-                if !kind.connects(&decl.ty, &port.ty) {
+                if decl.ty != port.ty {
                     return Err(GraphError::TypeMismatch { from: decl.ty.clone(), to: port.ty.clone() });
                 }
             }
         }
         for (decl, source) in &self.outputs {
             let port = self.graph.output_decl(*source).map_err(|_| GraphError::NoSuchPort(*source))?;
-            if !kind.connects(&port.ty, &decl.ty) {
+            if port.ty != decl.ty {
                 return Err(GraphError::TypeMismatch { from: port.ty.clone(), to: decl.ty.clone() });
             }
         }

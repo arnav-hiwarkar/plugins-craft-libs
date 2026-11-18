@@ -193,6 +193,26 @@ fn subgraph_expands() -> Result<(), GraphError> {
 }
 
 #[test]
+fn subgraph_interface_types_are_exact() -> Result<(), GraphError> {
+    let mut converting = (*kind()).clone();
+    converting.conversions.insert(("num".into(), "text".into()));
+    let converting = Arc::new(converting);
+    let mut inner = Graph::new(converting.clone());
+    let show = inner.add(op("show", 0))?;
+    let mut g = Graph::new(converting.clone());
+    let refused_input = Subgraph { graph: inner.clone(), inputs: vec![(port("num"), vec![inp(show)])], outputs: vec![] };
+    assert_eq!(g.add_subgraph(refused_input).map(|_| ()), Err(GraphError::TypeMismatch { from: "num".into(), to: "text".into() }));
+    let refused_output = Subgraph { graph: inner.clone(), inputs: vec![], outputs: vec![(port("text"), out(show))] };
+    assert_eq!(g.add_subgraph(refused_output).map(|_| ()), Err(GraphError::TypeMismatch { from: "num".into(), to: "text".into() }));
+    let exact = Subgraph { graph: inner, inputs: vec![(port("text"), vec![inp(show)])], outputs: vec![(port("num"), out(show))] };
+    let s = g.add_subgraph(exact)?;
+    let c = g.add(op("const", 1))?;
+    g.connect(out(c), inp(s))?;
+    assert_eq!(g.nodes().count(), 2);
+    Ok(())
+}
+
+#[test]
 fn nesting_beyond_max_depth_refused() -> Result<(), GraphError> {
     let mut g = Graph::new(kind());
     g.add(op("add", 1))?;
