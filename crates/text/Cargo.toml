@@ -26,6 +26,8 @@ unicode-segmentation = { version = "1.13", optional = true }
 icu_segmenter = { version = "2.3", default-features = false, features = ["compiled_data"], optional = true }
 unicode-bidi = { version = "0.3.18", optional = true }
 unicode-bidi-mirroring = { version = "0.4.0", optional = true }
+rustybuzz = { version = "0.20.1", optional = true }
+unicode-script = { version = "0.5.8", optional = true }
 # `ui`: the canvas text editor, style and character panels and the spelling dialog, on craft-ui.
 egui = { workspace = true, optional = true }
 craft-ui = { workspace = true, optional = true }
@@ -47,6 +49,11 @@ serde_json = { workspace = true, optional = true }
 unicode-segmentation = "1.13"
 craft-ui = { workspace = true, features = ["testing"] }
 
+[[test]]
+name = "shape"
+path = "tests/shape.rs"
+required-features = ["shape"]
+
 [[example]]
 name = "hyphgen"
 required-features = ["generator"]
@@ -58,6 +65,7 @@ default = ["hyphen", "bidi", "segment"]
 hyphen = ["dep:hypher", "dep:miniz_oxide", "dep:unicode-general-category"]
 # Bidirectional text: embedding levels, line reordering and mirroring (UAX #9).
 bidi = ["dep:unicode-bidi", "dep:unicode-bidi-mirroring"]
+shape = ["bidi", "dep:rustybuzz", "dep:unicode-script"]
 # Find and replace (`find`, and `ui::find` with `ui`): Acrobat's, PowerPoint's and Word's
 # matcher. Pulls regex (Word's wildcards and expressions compile to it); apps without a text
 # search leave it off.

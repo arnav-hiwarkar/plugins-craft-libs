@@ -11,6 +11,8 @@
 //!   Thai, Lao, Khmer and Burmese with their language features.
 //! - [`bidi`] (default): bidirectional text (UAX #9): embedding levels, line reordering and
 //!   mirroring.
+//! - [`shape`]: shaping on rustybuzz with OpenType features, over runs itemised by bidi level,
+//!   script and language, into glyph runs with advances, offsets and cluster maps.
 //! - [`linebreak`]: line breaking on a font-independent box/glue/penalty model.
 //! - [`spell`]: spelling, with a bundled US English word list and suggestions.
 //! - [`quotes`]: smart quotes, the straight quotes typed into text turned into the language's own.
@@ -47,6 +49,8 @@ mod lists_tests;
 pub mod quotes;
 #[cfg(feature = "segment")]
 pub mod segment;
+#[cfg(feature = "shape")]
+pub mod shape;
 #[cfg(feature = "spell")]
 pub mod spell;
 #[cfg(all(test, feature = "spell"))]

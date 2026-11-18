@@ -3929,12 +3929,14 @@ dependencies = [
  "miniz_oxide 0.8.9",
  "regex",
  "regex-syntax",
+ "rustybuzz",
  "serde",
  "serde_json",
  "unicode-bidi",
  "unicode-bidi-mirroring",
  "unicode-general-category",
  "unicode-linebreak",
+ "unicode-script",
  "unicode-segmentation",
 ]
 
