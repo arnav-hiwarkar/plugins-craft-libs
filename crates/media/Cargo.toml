@@ -15,7 +15,8 @@ all-features = true
 workspace = true
 
 [features]
-default = ["isobmff"]
+default = ["isobmff", "paths"]
+paths = []
 bitstream = []
 isobmff = ["bitstream", "dep:thiserror"]
 matroska = []

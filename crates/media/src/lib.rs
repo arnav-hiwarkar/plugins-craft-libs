@@ -15,10 +15,12 @@
 //! - `vmd` (feature `vmd`): a clean-room Sierra VMD (Video and Music Data) demuxer.
 //! - [`Container`] and [`CodecId`] (no feature): the identifiers the codec crates report a file's
 //!   container and codec with.
-//! - `FileReader` (native): a pooled file `ByteSource` so many clips can be open without holding a
-//!   descriptor each.
+//! - `FileReader` (native): a file `ByteSource` read from a broker-lent handle, or (feature `paths`)
+//!   opened by path in a pool so many clips can be open without holding a descriptor each.
+//! - [`ReferenceResolver`] (no feature): the only way a container reaches another file's bytes.
 //!
-//! `bitstream` and `isobmff` are on by default; `matroska`, `ogg`, `avi`, `mxf`, `mpegts` and `vmd` are opt-in. A crate that needs
+//! `bitstream`, `isobmff` and `paths` are on by default; helper builds turn `paths` off so media opens
+//! only from byte streams. `matroska`, `ogg`, `avi`, `mxf`, `mpegts` and `vmd` are opt-in. A crate that needs
 //! only bit I/O uses `default-features = false, features = ["bitstream"]`.
 
 #[cfg(feature = "avi")]
@@ -43,10 +45,12 @@ pub mod source;
 pub mod vmd;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use file::{FileReader, MAX_OPEN_FILES};
+pub use file::FileReader;
+#[cfg(all(not(target_arch = "wasm32"), feature = "paths"))]
+pub use file::MAX_OPEN_FILES;
 
 pub use id::{CodecId, CodecParams, Container, PcmFormat, xiph_lace};
-pub use source::{ByteSource, ReadSeekSource};
+pub use source::{ByteSource, NoReferences, ReadSeekSource, ReferenceResolver, SharedSource};
 
 #[cfg(test)]
 extern crate self as craft_media;

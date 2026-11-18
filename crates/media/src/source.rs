@@ -74,6 +74,33 @@ impl<T: ByteSource + ?Sized> ByteSource for Box<T> {
     }
 }
 
+/// A shared byte source a [`ReferenceResolver`] answers with.
+pub type SharedSource = Arc<dyn ByteSource + Send + Sync>;
+
+/// The only way a container reaches bytes outside its own source: a reference it names (a QuickTime
+/// data reference, an MXF external essence, a playlist entry) is answered by the broker, never opened
+/// by path.
+pub trait ReferenceResolver {
+    /// The bytes `reference` names, or an error when the broker does not lend them.
+    fn resolve(&self, reference: &str) -> io::Result<SharedSource>;
+}
+
+impl<F: Fn(&str) -> io::Result<SharedSource>> ReferenceResolver for F {
+    fn resolve(&self, reference: &str) -> io::Result<SharedSource> {
+        self(reference)
+    }
+}
+
+/// A resolver that refuses every reference: a self-contained open.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoReferences;
+
+impl ReferenceResolver for NoReferences {
+    fn resolve(&self, reference: &str) -> io::Result<SharedSource> {
+        Err(io::Error::new(io::ErrorKind::PermissionDenied, format!("reference {reference:?} is not lent")))
+    }
+}
+
 /// Past the largest offset a file can have (`i64::MAX`), where the OS would fail with
 /// `InvalidInput` instead of reporting the end of the file.
 #[cfg(not(target_arch = "wasm32"))]
@@ -177,5 +204,31 @@ impl<R: Read + Seek> ByteSource for ReadSeekSource<R> {
                 Err(e)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reference_open_goes_through_resolver() {
+        let asked = Mutex::new(Vec::new());
+        let broker = |reference: &str| -> io::Result<SharedSource> {
+            asked.lock().unwrap().push(reference.to_owned());
+            match reference {
+                "audio.wav" => Ok(Arc::new(b"RIFF".to_vec())),
+                _ => Err(io::Error::from(io::ErrorKind::NotFound)),
+            }
+        };
+        let source = broker.resolve("audio.wav").unwrap();
+        let mut b = [0u8; 4];
+        source.read_at(0, &mut b).unwrap();
+        assert_eq!(&b, b"RIFF");
+        assert_eq!(broker.resolve("/etc/passwd").err().map(|e| e.kind()), Some(io::ErrorKind::NotFound));
+        assert_eq!(*asked.lock().unwrap(), ["audio.wav", "/etc/passwd"]);
+        let Err(refused) = NoReferences.resolve("audio.wav") else { panic!("NoReferences lent a source") };
+        assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(refused.to_string(), "reference \"audio.wav\" is not lent");
     }
 }

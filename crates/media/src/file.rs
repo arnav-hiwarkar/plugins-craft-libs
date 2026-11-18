@@ -8,7 +8,9 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::io;
+#[cfg(feature = "paths")]
 use std::path::{Path, PathBuf};
+#[cfg(feature = "paths")]
 use std::sync::Arc;
 
 use crate::source::ByteSource;
@@ -17,6 +19,7 @@ fn eof() -> io::Error {
     io::Error::new(io::ErrorKind::UnexpectedEof, "read past end of byte source")
 }
 
+#[cfg(feature = "paths")]
 /// Open `path` for reading without blocking on a FIFO that was swapped in after the metadata check
 /// (`O_NONBLOCK`; it changes nothing for a regular file, and the callers check the handle's type).
 /// `O_NONBLOCK` has no std constant (no libc dependency here): it is 0o4000 on most Linux targets,
@@ -60,16 +63,19 @@ fn open_nonblocking(path: &Path) -> io::Result<std::fs::File> {
     o.open(path)
 }
 
+#[cfg(feature = "paths")]
 fn not_a_file(path: &Path) -> io::Error {
     io::Error::new(io::ErrorKind::NotFound, format!("{} is not a file", path.display()))
 }
 
+#[cfg(feature = "paths")]
 /// Retained pool entries [`FileReader`]s keep open at most, together. Past this many, the least
 /// recently read file is closed and its reader reopens it on demand. The cap does not bound
 /// in-flight `Arc` handles: a file another thread is mid-read stays open until that read ends,
 /// even if the pool has already evicted its entry.
 pub const MAX_OPEN_FILES: usize = 128;
 
+#[cfg(feature = "paths")]
 /// The open files of a set of [`FileReader`]s, least recently used first.
 #[derive(Debug)]
 pub(crate) struct FilePool {
@@ -77,12 +83,14 @@ pub(crate) struct FilePool {
     state: std::sync::Mutex<PoolState>,
 }
 
+#[cfg(feature = "paths")]
 #[derive(Debug, Default)]
 struct PoolState {
     next_id: u64,
     open: std::collections::VecDeque<(u64, Arc<std::fs::File>)>,
 }
 
+#[cfg(feature = "paths")]
 impl FilePool {
     pub(crate) fn new(cap: usize) -> Self {
         Self { cap: cap.max(1), state: Default::default() }
@@ -133,30 +141,49 @@ impl FilePool {
     }
 }
 
+#[cfg(feature = "paths")]
 static FILE_POOL: std::sync::LazyLock<Arc<FilePool>> = std::sync::LazyLock::new(|| Arc::new(FilePool::new(MAX_OPEN_FILES)));
 
-/// A file on disk, read in place: only the requested ranges are read, so opening a clip costs its
-/// index rather than its size. The file is kept open in a shared pool of at most
-/// [`MAX_OPEN_FILES`] and reopened by path when the pool closed it.
+/// A file read in place: only the requested ranges are read, so opening a clip costs its index
+/// rather than its size. A reader made from a lent handle reads that handle and nothing else; with
+/// feature `paths`, a reader opened by path is kept open in a shared pool of at most
+/// `MAX_OPEN_FILES` and reopened by path when the pool closed it.
 #[derive(Debug)]
 pub struct FileReader {
-    path: PathBuf,
     len: u64,
-    id: u64,
-    pool: Arc<FilePool>,
+    backing: Backing,
+}
+
+#[derive(Debug)]
+enum Backing {
+    Lent(std::fs::File),
+    #[cfg(feature = "paths")]
+    Pooled {
+        path: PathBuf,
+        id: u64,
+        pool: Arc<FilePool>,
+    },
 }
 
 impl FileReader {
+    /// Read a regular file through a handle lent by the broker. Anything but a regular file is refused.
+    pub fn from_handle(file: std::fs::File) -> io::Result<Self> {
+        let m = file.metadata()?;
+        if !m.is_file() {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "lent handle is not a regular file"));
+        }
+        Ok(Self { len: m.len(), backing: Backing::Lent(file) })
+    }
+
     /// Open `path` in the process-wide pool.
+    #[cfg(feature = "paths")]
     pub fn open(path: &Path) -> io::Result<Self> {
         Self::open_in(path, &FILE_POOL)
     }
 
+    #[cfg(feature = "paths")]
     pub(crate) fn open_in(path: &Path, pool: &Arc<FilePool>) -> io::Result<Self> {
-        // Resolve once against this process's cwd, so a later cwd change cannot
-        // make a reopen after eviction open a different file of the same length.
         let path = std::path::absolute(path)?;
-        // checked before opening: opening a named pipe with no writer blocks the caller for good
         if !std::fs::metadata(&path)?.is_file() {
             return Err(not_a_file(&path));
         }
@@ -167,33 +194,34 @@ impl FileReader {
         }
         let id = pool.next_id();
         pool.insert(id, file);
-        Ok(Self { path, len: m.len(), id, pool: pool.clone() })
+        Ok(Self { len: m.len(), backing: Backing::Pooled { path, id, pool: pool.clone() } })
     }
 
-    /// The open file, reopened when the pool closed it. A file now shorter than when it was opened
-    /// (replaced or truncated) is refused rather than read as the old one; a longer one (still
-    /// being written) is read up to the opened length.
-    fn file(&self) -> io::Result<Arc<std::fs::File>> {
-        if let Some(file) = self.pool.get(self.id) {
+    #[cfg(feature = "paths")]
+    fn pooled(&self, path: &Path, id: u64, pool: &FilePool) -> io::Result<Arc<std::fs::File>> {
+        if let Some(file) = pool.get(id) {
             let m = file.metadata()?;
             if m.is_file() && m.len() >= self.len {
                 return Ok(file);
             }
-            self.pool.remove(self.id);
-            return Err(io::Error::other(format!("{} changed since it was opened", self.path.display())));
+            pool.remove(id);
+            return Err(io::Error::other(format!("{} changed since it was opened", path.display())));
         }
-        let file = open_nonblocking(&self.path)?;
+        let file = open_nonblocking(path)?;
         let m = file.metadata()?;
         if !m.is_file() || m.len() < self.len {
-            return Err(io::Error::other(format!("{} changed since it was opened", self.path.display())));
+            return Err(io::Error::other(format!("{} changed since it was opened", path.display())));
         }
-        Ok(self.pool.insert(self.id, file))
+        Ok(pool.insert(id, file))
     }
 }
 
+#[cfg(feature = "paths")]
 impl Drop for FileReader {
     fn drop(&mut self) {
-        self.pool.remove(self.id);
+        if let Backing::Pooled { id, pool, .. } = &self.backing {
+            pool.remove(*id);
+        }
     }
 }
 
@@ -207,8 +235,11 @@ impl ByteSource for FileReader {
         if offset.checked_add(buf.len() as u64).is_none_or(|e| e > self.len) {
             return Err(eof());
         }
-        let file = self.file()?;
-        file.read_at(offset, buf)
+        match &self.backing {
+            Backing::Lent(file) => file.read_at(offset, buf),
+            #[cfg(feature = "paths")]
+            Backing::Pooled { path, id, pool } => self.pooled(path, *id, pool)?.read_at(offset, buf),
+        }
     }
 }
 
@@ -216,6 +247,32 @@ impl ByteSource for FileReader {
 mod tests {
     use super::*;
 
+    #[test]
+    fn filereader_from_handle_reads() {
+        use std::io::Write;
+        let dir = craft_media_testkit::private_dir("file-handle");
+        let path = dir.join("lent.bin");
+        let mut lent = std::fs::OpenOptions::new().read(true).write(true).create_new(true).open(&path).unwrap();
+        lent.write_all(b"0123456789").unwrap();
+        let r = FileReader::from_handle(lent).unwrap();
+        #[cfg(unix)]
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(ByteSource::len(&r), 10);
+        let mut b = [0u8; 4];
+        r.read_at(6, &mut b).unwrap();
+        assert_eq!(&b, b"6789");
+        r.read_at(0, &mut b).unwrap();
+        assert_eq!(&b, b"0123");
+        assert_eq!(r.read_at(8, &mut b).unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+        #[cfg(unix)]
+        {
+            let dir_handle = std::fs::OpenOptions::new().read(true).open(&dir).unwrap();
+            assert_eq!(FileReader::from_handle(dir_handle).unwrap_err().kind(), io::ErrorKind::InvalidInput);
+        }
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[cfg(feature = "paths")]
     #[test]
     fn file_reader_reads_ranges_in_place() {
         let v: Vec<u8> = (0..=255).collect();
@@ -237,6 +294,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    #[cfg(feature = "paths")]
     /// More readers than the pool keeps open stay readable; past the cap the least recently read
     /// file is closed and reopened on demand, and a file truncated meanwhile is refused.
     #[test]
@@ -266,6 +324,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    #[cfg(feature = "paths")]
     /// A named pipe with no writer would block `open` for good: refuse it first.
     #[cfg(unix)]
     #[test]
@@ -279,6 +338,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    #[cfg(feature = "paths")]
     /// The open itself must not block on a FIFO swapped in after the path check (a FIFO with no writer).
     #[cfg(target_os = "linux")]
     #[test]
@@ -292,6 +352,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    #[cfg(feature = "paths")]
     /// After eviction, a reader opened with a relative path must still read the original file
     /// even if the process working directory has changed (same-length substitute in the new cwd).
     /// The harness runs in a subprocess so it cannot change this process's cwd.
@@ -340,6 +401,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).ok();
     }
 
+    #[cfg(feature = "paths")]
     /// A file truncated while its handle is still in the pool is refused, same as after eviction.
     #[test]
     fn a_truncated_file_is_refused_while_still_pooled() {

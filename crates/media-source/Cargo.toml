@@ -14,7 +14,7 @@ workspace = true
 craft-audio = { workspace = true }
 craft-color = { workspace = true }
 craft-frame = { workspace = true }
-craft-media = { workspace = true }
+craft-media = { workspace = true, features = ["paths"] }
 craft-time = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
