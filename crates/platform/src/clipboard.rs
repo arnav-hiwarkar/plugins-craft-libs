@@ -13,6 +13,7 @@
 //!
 //! No egui.
 
+#[allow(unsafe_code)]
 mod backend;
 mod convert;
 mod event;

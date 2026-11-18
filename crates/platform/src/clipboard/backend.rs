@@ -167,7 +167,7 @@ mod presence {
         pub(super) fn any(&mut self, mimes: &[&str]) -> bool {
             use objc2_app_kit::{NSPasteboard, NSPasteboardTypeFileURL, NSPasteboardTypeHTML, NSPasteboardTypeString, NSPasteboardTypeTIFF};
             // `types` lists the formats on offer; no item's data is fetched.
-            let Some(types) = (unsafe { NSPasteboard::generalPasteboard().types() }) else { return false };
+            let Some(types) = NSPasteboard::generalPasteboard().types() else { return false };
             mimes.iter().any(|&mime| {
                 // Safety: the pasteboard type constants are valid for the life of the process.
                 let wanted = unsafe {
