@@ -39,6 +39,7 @@ craft-affinity = { path = "crates/affinity" }
 craft-win32 = { path = "crates/win32" }
 craft-ai = { path = "crates/ai" }
 craft-ai-core = { path = "crates/ai-core" }
+craft-nn = { path = "crates/nn" }
 craft-anicraft-format = { path = "crates/anicraft-format" }
 craft-pdf = { path = "crates/pdf", version = "=0.1.0" }
 craft-pe = { path = "crates/pe" }
