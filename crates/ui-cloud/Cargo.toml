@@ -1,0 +1,28 @@
+[package]
+name = "craft-ui-cloud"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "The share dialog, account menu, presence bar, overflow and split menus, and cloud Open and Save pages for Craft frontends, on egui"
+
+[lints]
+workspace = true
+
+[dependencies]
+egui = { workspace = true }
+craft-cloud = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+
+[features]
+default = []
+share = ["dep:craft-cloud"]
+cloud = ["share", "dep:serde_json"]
+
+[dev-dependencies]
+egui = { workspace = true, features = ["default_fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+egui_kittest = { version = "0.37", features = ["wgpu"] }

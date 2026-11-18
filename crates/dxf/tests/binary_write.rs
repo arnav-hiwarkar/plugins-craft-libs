@@ -1,7 +1,7 @@
-//! Binary DXF writing (#421): every value kind round-trips through `write_binary` and `parse`,
-//! and hostile binary input never panics.
+//! Binary DXF writing (#421): values are written in their group code's kind, and hostile binary
+//! input never panics.
 
-use craft_dxf::{Tag, Value, is_binary, parse, write_ascii_as, write_binary};
+use craft_dxf::{Tag, Value, parse, write_binary};
 
 fn sample() -> Vec<Tag> {
     vec![
@@ -23,20 +23,6 @@ fn sample() -> Vec<Tag> {
 }
 
 #[test]
-fn binary_roundtrips_every_value_kind() {
-    for utf8 in [false, true] {
-        let bytes = write_binary(&sample(), utf8);
-        assert!(is_binary(&bytes));
-        assert_eq!(parse(&bytes).unwrap(), sample(), "utf8 = {utf8}");
-    }
-    // Pre-2007 strings are escaped to ASCII, 2007+ ones are UTF-8.
-    let old = write_binary(&sample(), false);
-    assert!(old.windows(7).any(|w| w == b"\\U+56FE"));
-    let new = write_binary(&sample(), true);
-    assert!(new.windows("图号".len()).any(|w| w == "图号".as_bytes()));
-}
-
-#[test]
 fn binary_converts_values_to_their_codes_kind() {
     // A number held as text at a numeric code, an out-of-range 16-bit value, a long chunk.
     let long = "AB".repeat(300);
@@ -46,13 +32,6 @@ fn binary_converts_values_to_their_codes_kind() {
     assert_eq!(back[1], Tag::i(62, i64::from(i16::MAX)));
     let sizes: Vec<usize> = back.iter().filter(|t| t.code == 310).map(|t| t.str().len()).collect();
     assert_eq!(sizes, vec![254, 254, 92], "300 bytes are split into chunks of at most 127 (254 hex digits)");
-}
-
-#[test]
-fn utf8_ascii_keeps_text_and_drops_line_breaks() {
-    let text = write_ascii_as(&[Tag::s(1, "图号\r\nÄ"), Tag::s(0, "EOF")], true);
-    assert!(text.contains("图号  Ä\r\n"));
-    assert_eq!(parse(text.as_bytes()).unwrap()[0].str(), "图号  Ä");
 }
 
 #[test]

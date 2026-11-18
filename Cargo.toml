@@ -36,6 +36,7 @@ craft-wasm = { path = "crates/wasm" }
 craft-platform = { path = "crates/platform" }
 craft-aep = { path = "crates/aep" }
 craft-affinity = { path = "crates/affinity" }
+craft-win32 = { path = "crates/win32" }
 craft-ai = { path = "crates/ai" }
 craft-ai-core = { path = "crates/ai-core" }
 craft-anicraft-format = { path = "crates/anicraft-format" }
@@ -58,6 +59,7 @@ thiserror = "2"
 craft-gzip = { path = "crates/gzip" }
 craft-gridcraft-format = { path = "crates/gridcraft-format" }
 craft-aaf = { path = "crates/aaf" }
+craft-behavior = { path = "crates/behavior" }
 craft-atomic = { path = "crates/atomic" }
 craft-xtask = { path = "crates/xtask" }
 craft-captions = { path = "crates/captions" }
@@ -67,11 +69,16 @@ craft-cms = { path = "crates/cms" }
 craft-cloud = { path = "crates/cloud" }
 craft-cloud-local = { path = "crates/cloud-local" }
 craft-color = { path = "crates/color" }
+craft-color-ui = { path = "crates/color-ui" }
 craft-frame = { path = "crates/frame" }
 craft-crs = { path = "crates/crs" }
 craft-crw = { path = "crates/crw" }
 craft-csv = { path = "crates/csv" }
 craft-dav = { path = "crates/dav" }
+craft-automation = { path = "crates/automation" }
+craft-browse = { path = "crates/browse" }
+craft = { path = "crates/craft" }
+craft-design-lint = { path = "crates/design-lint" }
 craft-dialogs = { path = "crates/dialogs" }
 craft-doc-binary = { path = "crates/doc-binary" }
 craft-docx = { path = "crates/docx" }
@@ -89,9 +96,12 @@ vectorcraft-doc = { git = "https://github.com/storytold/vectorcraft.git", rev = 
 vectorcraft-eps = { git = "https://github.com/storytold/vectorcraft.git", rev = "6b3a6b8788ebcb420d69449199cbdf323888d27e" }
 vectorcraft-geom = { git = "https://github.com/storytold/vectorcraft.git", rev = "6b3a6b8788ebcb420d69449199cbdf323888d27e" }
 vectorcraft-pathops = { git = "https://github.com/storytold/vectorcraft.git", rev = "6b3a6b8788ebcb420d69449199cbdf323888d27e" }
+# The ArtCraft Launcher's list of apps AI agents may use, shared with the launcher and the MCP gateway.
+craft-ai-agents = { git = "https://github.com/storytold/craft-ai-integrations", rev = "35e0352666a117407d62230a6c6c2366f3e21a3b" }
 craft-doc = { path = "crates/doc" }
 craft-docpath = { path = "crates/docpath" }
 craft-dpx = { path = "crates/dpx" }
+craft-draw = { path = "crates/draw" }
 craft-dwg = { path = "crates/dwg" }
 craft-fcproj-format = { path = "crates/fcproj-format" }
 craft-ecproj-format = { path = "crates/ecproj-format" }
@@ -111,13 +121,19 @@ craft-html = { path = "crates/html" }
 craft-heif = { path = "crates/heif" }
 craft-fig = { path = "crates/fig" }
 craft-fonts-build = { path = "crates/fonts-build" }
+craft-font-subset = { path = "crates/font-subset" }
+# The HarfBuzz subsetter from storytold's HarfBuzz fork (branch rust-subset-15.0.0: HarfBuzz 15.0.0 plus rust/harfbuzz-subset-sys).
+harfbuzz-subset-sys = { git = "https://github.com/storytold/harfbuzz.git", rev = "2659dd807f9a48f75604ee7c76cb709f7b70b950" }
+craft-host = { path = "crates/host" }
 craft-i18n = { path = "crates/i18n" }
 craft-ipc = { path = "crates/ipc" }
 craft-idml = { path = "crates/idml" }
 craft-indd = { path = "crates/indd" }
 craft-jmap = { path = "crates/jmap" }
 craft-ical = { path = "crates/ical" }
+craft-imaging = { path = "crates/imaging" }
 craft-jpeg = { path = "crates/jpeg" }
+craft-control = { path = "crates/control" }
 craft-control-protocol = { path = "crates/control-protocol" }
 craft-jsonrpc = { path = "crates/jsonrpc" }
 craft-mcp = { path = "crates/mcp" }
@@ -126,6 +142,7 @@ craft-kiwi = { path = "crates/kiwi" }
 craft-keymap = { path = "crates/keymap" }
 craft-assuan = { path = "crates/assuan" }
 craft-kra = { path = "crates/kra" }
+craft-layers = { path = "crates/layers" }
 craft-audio = { path = "crates/audio" }
 craft-latex = { path = "crates/latex" }
 craft-markdown = { path = "crates/markdown" }
@@ -156,6 +173,7 @@ craft-pcraft-bundle = { path = "crates/pcraft-bundle" }
 craft-pkcs7 = { path = "crates/pkcs7" }
 craft-plotter = { path = "crates/plotter" }
 craft-prepress = { path = "crates/prepress" }
+craft-pages = { path = "crates/pages" }
 craft-press-print = { path = "crates/press-print" }
 craft-print = { path = "crates/print" }
 craft-proof = { path = "crates/proof" }
@@ -169,7 +187,9 @@ craft-rtf = { path = "crates/rtf" }
 craft-raw = { path = "crates/raw" }
 craft-sheet = { path = "crates/sheet" }
 craft-sketch = { path = "crates/sketch" }
+craft-review = { path = "crates/review" }
 craft-settings = { path = "crates/settings" }
+craft-figcraft-format = { path = "crates/figcraft-format" }
 craft-scraft-format = { path = "crates/scraft-format" }
 craft-time = { path = "crates/time" }
 craft-silhouette-studio = { path = "crates/silhouette-studio" }
@@ -187,7 +207,19 @@ craft-tga = { path = "crates/tga" }
 craft-timeline = { path = "crates/timeline" }
 craft-tiff = { path = "crates/tiff" }
 craft-metadata = { path = "crates/metadata" }
+craft-table = { path = "crates/table" }
+craft-theme = { path = "crates/theme" }
+craft-theme-store = { path = "crates/theme-store" }
 craft-ui = { path = "crates/ui" }
+craft-ui-canvas = { path = "crates/ui-canvas" }
+craft-ui-cloud = { path = "crates/ui-cloud" }
+craft-ui-contract = { path = "crates/ui-contract" }
+craft-ui-panels = { path = "crates/ui-panels" }
+craft-ui-patterns = { path = "crates/ui-patterns" }
+craft-ui-shell = { path = "crates/ui-shell" }
+craft-ui-test-kit = { path = "crates/ui-test-kit" }
+craft-ui-widgets = { path = "crates/ui-widgets" }
+craft-ui-macros = { path = "crates/ui-macros" }
 craft-update = { path = "crates/update" }
 craft-vcard = { path = "crates/vcard" }
 craft-vectorcraft-format = { path = "crates/vectorcraft-format" }
@@ -203,18 +235,24 @@ craft-zip = { path = "crates/zip" }
 craft-y4m = { path = "crates/y4m" }
 craft-sniff = { path = "crates/sniff" }
 craft-tar = { path = "crates/tar" }
+craft-format = { path = "crates/format" }
+craft-mcp-server = { path = "crates/mcp-server" }
 craft-epub = { path = "crates/epub" }
 craft-ews = { path = "crates/ews" }
 craft-video = { path = "crates/video" }
 craft-web-api = { path = "crates/web-api" }
 craft-window = { path = "crates/window" }
+# egui's colour types alone, for crates that convert to and from them without egui.
+ecolor = { version = "0.37", default-features = false }
 craft-web-host = { path = "crates/web-host" }
 craft-webp = { path = "crates/webp" }
 egui = { version = "0.37", default-features = false }
+bitflags = "2"
 md5 = { package = "md-5", version = "0.10", default-features = false }
 jxl-oxide = { version = "0.12", default-features = false }
 jixel = "=0.3.4"
 rayon = "1"
+smallvec = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 proptest = "1"
@@ -247,20 +285,20 @@ hayro-jbig2 = { path = "vendor/hayro-jbig2" }
 hayro-cmap = { path = "vendor/hayro-cmap" }
 hayro-postscript = { path = "vendor/hayro-postscript" }
 linesweeper = { path = "vendor/linesweeper" }
-ecolor = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-emath = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-epaint = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui-winit = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_glow = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_extras = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-eframe = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
-egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "6d518fc799681571963842f95b55a6b68431b15a" }
+ecolor = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+emath = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+epaint = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui-winit = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui_glow = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui_extras = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+eframe = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
+egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "e9711ca9b69772f875ae0d1cef1977ff8c16234d" }
 winit = { git = "https://github.com/storytold/winit.git", rev = "a517b3846ee8457d84ee4975110bfda6797c44dc" }
 
 # symphonia's FLAC decoder restores LPC samples as `residual + (prediction as i32)`. In a valid
@@ -278,3 +316,44 @@ opt-level = 3
 # 2 MiB stack of a test thread. The apps this reader came from build their crates at this level.
 [profile.dev.package.craft-affinity]
 opt-level = 1
+# Dev and test builds never run LTO: with `lto = false` (cargo's default) rustc runs thin-local LTO across every
+# optimised crate's 256 codegen units on each rebuild, which multiplied the incremental rebuild of the framework
+# crates. Off, a one-line edit re-optimises only the changed units.
+[profile.dev]
+lto = "off"
+
+# Dependencies (egui, rendering, text shaping, syn) run optimised in dev and test builds, so
+# screen tests, design-lint and the debug gallery run at a usable speed. They build once per
+# target dir; the workspace's own crates stay unoptimised and incremental.
+[profile.dev.package."*"]
+opt-level = 2
+
+# craft-theme's colour maths and the behaviour cores, which run in every screen-test frame, and craft-proof, whose
+# tests parse and check whole dictionaries, build at opt-level 1: unoptimised, they made the test binaries several
+# times slower, and they are rarely edited. Every other workspace crate, the framework runtime included, stays at
+# opt-level 0: an edit to craft-ui-contract (65k lines) rebuilt for 35-90 s at opt-level 1 and rebuilds in seconds at 0,
+# and the runtime's hot pipeline is generic, so it compiles in the dependants at their opt-level anyway.
+[profile.dev.package.craft-theme]
+opt-level = 1
+[profile.dev.package.craft-behavior]
+opt-level = 1
+[profile.dev.package.craft-proof]
+opt-level = 1
+
+# The gallery on the Mac: optimised like release, but the workspace's crates build in many small
+# units, incrementally, so a change to craft-ui rebuilds in minutes. Dependencies keep release
+# settings and build once in target/gallery. `cargo run --profile gallery -p craft-ui-gallery`.
+[profile.gallery]
+inherits = "release"
+incremental = true
+codegen-units = 256
+opt-level = 1
+
+# The workspace's own crates build at opt-level 1 in the gallery profile: rustc shares generic instantiations across
+# crates at opt-level 0, 1, s and z only, so at 1 a change in a framework crate no longer makes every dependant
+# re-generate its own copies of that crate's generics and inlined functions (a one-line edit rebuilt the gallery in
+# 25 s at opt-level 1 and 69–84 s at 3). `package."*"` matches the dependencies only: they keep release optimisation,
+# so this changes nothing in their settings.
+[profile.gallery.package."*"]
+codegen-units = 16
+opt-level = 3
