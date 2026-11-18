@@ -1,0 +1,21 @@
+[package]
+name = "craft-audio-dsp"
+description = "no_std real-time DSP building blocks, allocation-free on the process path: RBJ biquad and TPT state-variable filters, parameter smoothing, delay lines, half-band oversampling, ADSR and envelope followers, peak, RMS and EBU R128 loudness meters, oscillators, pan laws and FFT spectrum."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+serde = ["dep:serde"]
+
+[dependencies]
+libm = "0.2.16"
+serde = { workspace = true, optional = true }
+
+[dev-dependencies]
+allocation-counter = "0.8.1"

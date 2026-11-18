@@ -145,6 +145,7 @@ craft-assuan = { path = "crates/assuan" }
 craft-kra = { path = "crates/kra" }
 craft-layers = { path = "crates/layers" }
 craft-audio = { path = "crates/audio" }
+craft-audio-dsp = { path = "crates/audio-dsp" }
 craft-latex = { path = "crates/latex" }
 craft-markdown = { path = "crates/markdown" }
 craft-macho = { path = "crates/macho" }
