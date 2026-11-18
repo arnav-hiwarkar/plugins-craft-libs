@@ -30,6 +30,22 @@ impl<'a> Font<'a> {
         rustybuzz::Face::from_slice(data, index).map(|face| Self { face }).ok_or(ShapeError::Font)
     }
 
+    /// The face at `index` set to an instance of its variation axes, such as
+    /// `[(*b"wght", 700.0)]`, so advances and substitutions come from that instance. Axes left
+    /// out keep their defaults and values outside an axis's range clamp to it;
+    /// [`ShapeError::Variation`] for a tag that is not an axis of the face.
+    pub fn with_variations(data: &'a [u8], index: u32, variations: &[([u8; 4], f32)]) -> Result<Self, ShapeError> {
+        let mut font = Self::new(data, index)?;
+        let axes: Vec<Tag> = font.face.variation_axes().into_iter().map(|axis| axis.tag).collect();
+        if let Some((tag, _)) = variations.iter().find(|(tag, _)| !axes.contains(&Tag::from_bytes(tag))) {
+            return Err(ShapeError::Variation(*tag));
+        }
+        let variations: Vec<rustybuzz::Variation> =
+            variations.iter().map(|(tag, value)| rustybuzz::Variation { tag: Tag::from_bytes(tag), value: *value }).collect();
+        font.face.set_variations(&variations);
+        Ok(font)
+    }
+
     /// Font units per em, the unit of every advance and offset shaping returns.
     pub fn units_per_em(&self) -> i32 {
         self.face.units_per_em()
@@ -193,6 +209,8 @@ pub enum ShapeError {
     Font,
     /// A feature setting that does not parse.
     Feature(String),
+    /// A variation tag that is not an axis of the face.
+    Variation([u8; 4]),
     /// A language span that is empty, off the text's char boundaries or has an empty tag.
     Language(LanguageSpan),
     /// An item range that is off the text's char boundaries.
@@ -206,6 +224,7 @@ impl fmt::Display for ShapeError {
         match self {
             ShapeError::Font => f.write_str("not a font face"),
             ShapeError::Feature(s) => write!(f, "invalid font feature setting {s:?}"),
+            ShapeError::Variation(tag) => write!(f, "{:?} is not a variation axis of the font", String::from_utf8_lossy(tag)),
             ShapeError::Language(span) => write!(f, "invalid language span {:?} over {:?}", span.language, span.range),
             ShapeError::Range(range) => write!(f, "range {range:?} is off the text's char boundaries"),
             ShapeError::NoFont(item) => write!(f, "no font for {} text at {:?}", item.script, item.range),

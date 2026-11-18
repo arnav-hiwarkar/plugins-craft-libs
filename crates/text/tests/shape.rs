@@ -136,3 +136,36 @@ fn clusters_roundtrip_to_utf8_ranges() {
     let joined: String = covered.iter().map(|r| &MIXED[r.clone()]).collect();
     assert_eq!(joined, MIXED);
 }
+
+fn franklin_at(variations: &[([u8; 4], f32)], text: &str, features: &[&str]) -> String {
+    let data = font_bytes("../font-subset/tests/data/librefranklin/LibreFranklin[wght].ttf");
+    let font = Font::with_variations(&data, 0, variations).unwrap();
+    let features = features.iter().map(|f| f.parse::<Feature>().unwrap()).collect();
+    let runs = shape(text, &Options { base: Direction::Ltr, features, ..Options::default() }, |_: &Item| Some(&font)).unwrap();
+    runs.iter().map(hb).collect()
+}
+
+#[test]
+fn variable_font_instances_match_hb_shape_variations_goldens() {
+    let thin = "[363=0+598|475=1+950|265=4+527|280=5+577|791=6+220|1=7+630|215=8+690|791=9+220|305=10+582|165=11+679]";
+    assert_eq!(franklin_at(&[], "office AV gR", &[]), thin);
+    assert_eq!(franklin_at(&[(*b"wght", 100.0)], "office AV gR", &[]), thin);
+    assert_eq!(
+        franklin_at(&[(*b"wght", 700.0)], "office AV gR", &[]),
+        "[363=0+599|475=1+1070|265=4+548|280=5+586|791=6+206|1=7+665|215=8+733|791=9+206|305=10+633|165=11+722]"
+    );
+    assert_eq!(
+        franklin_at(&[(*b"wght", 550.0)], "office AV gR", &[]),
+        "[363=0+599|475=1+1032|265=4+541|280=5+583|791=6+210|1=7+654|215=8+720|791=9+210|305=10+617|165=11+708]"
+    );
+    assert_eq!(franklin_at(&[(*b"wght", 700.0)], "AV", &["-kern"]), "[1=0+771|215=1+733]");
+    assert_eq!(franklin_at(&[(*b"wght", 550.0)], "AV", &["-kern"]), "[1=0+748|215=1+720]");
+}
+
+#[test]
+fn variations_on_an_axis_the_font_lacks_fail_closed() {
+    let data = font_bytes("../font-subset/tests/data/librefranklin/LibreFranklin[wght].ttf");
+    assert_eq!(Font::with_variations(&data, 0, &[(*b"wdth", 75.0)]).err(), Some(ShapeError::Variation(*b"wdth")));
+    let fixed = font_bytes("../font-subset/tests/data/sarabun/Sarabun-Regular.ttf");
+    assert_eq!(Font::with_variations(&fixed, 0, &[(*b"wght", 700.0)]).err(), Some(ShapeError::Variation(*b"wght")));
+}
