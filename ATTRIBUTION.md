@@ -38,6 +38,7 @@ author, source and license. Library code and original assets are under the repos
 | `crates/font-subset/tests/data/ubuntu/Ubuntu-Regular.ttf` (unmodified; with `LICENCE.txt`) | Canonical Ltd. (Dalton Maag) | [google/fonts@e7db6ca `ufl/ubuntu`](https://github.com/google/fonts/tree/e7db6ca/ufl/ubuntu) | Ubuntu-font-1.0 |
 | `crates/font-subset/tests/data/notosanscjk/NotoSansCJKsc-test.otf` (subset to the test strings; with `OFL.txt`) | The Noto Project Authors (Adobe, Google) | [notofonts/noto-cjk@f8d1575 `Sans/OTF/SimplifiedChinese`](https://github.com/notofonts/noto-cjk/tree/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/OTF/SimplifiedChinese), via storytold/font-preview-service | OFL-1.1 |
 | `crates/text/tests/fonts/NotoSansDevanagari-shape.ttf` (Noto Sans Devanagari 1.06 subset with HarfBuzz to the shaping test string, every layout feature kept; with `OFL.txt`) | Google Inc. (Monotype Design Team) | [web-platform-tests/wpt `fonts/noto/NotoSansDevanagari-Regular.ttf`](https://github.com/web-platform-tests/wpt/tree/master/fonts/noto) | OFL-1.1 |
+| `crates/text/tests/fonts/LibreFranklin-700-instance.ttf` (Libre Franklin[wght] instanced at weight 700 with fontTools 4.55.3 `varLib.instancer`, subset to "Rag&" with glyph ids kept; with `OFL-LibreFranklin.txt`) | The Libre Franklin Project Authors | [google/fonts@e7db6ca `ofl/librefranklin`](https://github.com/google/fonts/tree/e7db6ca/ofl/librefranklin), via `crates/font-subset/tests/data/librefranklin/` | OFL-1.1 |
 
 Original assets are covered by the repository licence.
 

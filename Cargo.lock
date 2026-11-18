@@ -3992,6 +3992,8 @@ dependencies = [
  "rustybuzz",
  "serde",
  "serde_json",
+ "skrifa 0.47.0",
+ "subsetter",
  "unicode-bidi",
  "unicode-bidi-mirroring",
  "unicode-general-category",

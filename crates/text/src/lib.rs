@@ -13,6 +13,8 @@
 //!   mirroring.
 //! - [`shape`]: shaping on rustybuzz with OpenType features, over runs itemised by bidi level,
 //!   script and language, into glyph runs with advances, offsets and cluster maps.
+//! - [`font`]: font sources shared across threads, skrifa glyph outlines at variable-font
+//!   instances, embedding classes from `OS/2.fsType`, and [`subset`] for subsettable fonts.
 //! - [`linebreak`]: line breaking on a font-independent box/glue/penalty model.
 //! - [`spell`]: spelling, with a bundled US English word list and suggestions.
 //! - [`quotes`]: smart quotes, the straight quotes typed into text turned into the language's own.
@@ -40,6 +42,10 @@ pub mod bidi;
 pub mod find;
 #[cfg(all(test, feature = "find"))]
 mod find_tests;
+#[cfg(feature = "font")]
+pub mod font;
+#[cfg(feature = "font")]
+pub use font::subset;
 #[cfg(feature = "hyphen")]
 pub mod hyphen;
 pub mod linebreak;
