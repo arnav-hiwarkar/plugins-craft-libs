@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use craft_idmap::{Class, EditError, Lock, Name, Registered, Resolved, Resolver, check, update};
+use craft_idmap::{Class, EditError, Literal, Lock, Name, Op as Migration, Registered, Resolved, Resolver, check, update};
 use proptest::prelude::*;
 
 fn n(s: &str) -> Name {
@@ -42,7 +42,7 @@ proptest! {
                     }
                     let mut currents: BTreeSet<String> = model.values().map(|(c, _)| c.clone()).collect();
                     currents.insert(name.clone());
-                    lock = update(&lock, &registry(&currents), &[]).unwrap();
+                    lock = update(&lock, &registry(&currents)).unwrap();
                     model.insert(name.clone(), (name, BTreeSet::new()));
                 }
                 Op::Rename(k, to) => {
@@ -75,15 +75,15 @@ proptest! {
         }
         let currents: BTreeSet<String> = model.values().map(|(c, _)| c.clone()).collect();
         if !currents.is_empty() {
-            prop_assert_eq!(check(&lock, &registry(&currents), &[]), vec![]);
+            prop_assert_eq!(check(&lock, &registry(&currents)), vec![]);
         }
         prop_assert_eq!(Lock::parse(&lock.to_text()), Ok(lock.clone()));
         let resolver = Resolver::new(lock.clone()).unwrap();
         for (first, (current, old)) in &model {
             prop_assert_eq!(resolver.persisted(current).map(Name::as_str), Some(first.as_str()));
             for name in std::iter::once(first).chain(old) {
-                match resolver.resolve(name, (), &[]) {
-                    Resolved::Current { id, .. } => prop_assert_eq!(id.as_str(), current.as_str()),
+                match resolver.current(name) {
+                    Resolved::Current(id) => prop_assert_eq!(id.as_str(), current.as_str()),
                     other => prop_assert!(false, "{} resolved to {:?}", name, other),
                 }
             }
@@ -92,7 +92,41 @@ proptest! {
             prop_assert!(e.aliases().iter().all(|a| a != e.id() && a != e.current()));
         }
         for name in &retired {
-            prop_assert_eq!(resolver.resolve(name, (), &[]), Resolved::Tombstoned);
+            prop_assert_eq!(resolver.current(name), Resolved::Tombstoned);
         }
+    }
+}
+
+fn migration_op() -> impl Strategy<Value = Migration> {
+    let key = || (0u8..6).prop_map(|k| n(&format!("k{k}")));
+    prop_oneof![
+        (key(), key()).prop_map(|(from, to)| Migration::Rename { from, to }),
+        (key(), -3i64..3).prop_map(|(key, v)| Migration::Default { key, value: Literal::Int(v) }),
+        key().prop_map(|key| Migration::Remove { key }),
+    ]
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 512, ..ProptestConfig::default() })]
+
+    #[test]
+    fn idmap_props_resolving_twice_equals_resolving_once(
+        edits in prop::collection::vec(prop::collection::vec(migration_op(), 1..5), 1..6),
+        args in prop::collection::btree_map(0u8..6, -9i64..9, 0..6),
+    ) {
+        let mut lock = Lock::parse("format = 1\n[[entry]]\nid = \"a\"\nclass = \"command\"\npersistable = true\nargs = \"0000000000000001\"\n").unwrap();
+        for ops in edits {
+            let before = lock.clone();
+            if lock.migrate(&n("a"), ops).is_err() {
+                prop_assert_eq!(&lock, &before, "a refused migration leaves the lock as it was");
+            }
+        }
+        prop_assert_eq!(Lock::parse(&lock.to_text()), Ok(lock.clone()));
+        let resolver = Resolver::new(lock).unwrap();
+        let mut once: serde_json::Value = args.iter().map(|(k, v)| (format!("k{k}"), serde_json::json!(v))).collect::<serde_json::Map<_, _>>().into();
+        resolver.resolve("a", &mut once);
+        let mut twice = once.clone();
+        resolver.resolve("a", &mut twice);
+        prop_assert_eq!(twice, once);
     }
 }

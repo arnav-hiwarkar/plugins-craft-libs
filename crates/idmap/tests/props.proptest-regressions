@@ -5,3 +5,4 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc cd2d8d66c69a05b608951d47c090f8324116d96f3c8fc2cec95949232a54ab60 # shrinks to ops = [Add(0), Add(9), Rename(8, 1), Rename(0, 2), Add(0)]
+cc d505292180d4c99bcf3aabdd49d194437fbfafeb339796779991741ef73f0dc2 # shrinks to edits = [[Rename { from: Name("k0"), to: Name("k2") }, Rename { from: Name("k1"), to: Name("k0") }]], args = {1: 0}

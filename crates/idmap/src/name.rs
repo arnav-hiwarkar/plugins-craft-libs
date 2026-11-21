@@ -20,6 +20,8 @@ pub enum NameError {
     Class(String),
     #[error("the argument hash {0:?} is not 16 lowercase hex digits")]
     Hash(String),
+    #[error("the default value {0:?} is not a finite number, a boolean, or text of printable ASCII without quotes or backslashes")]
+    Literal(String),
 }
 
 impl Name {

@@ -129,35 +129,39 @@ Each app commits `plugin-contract/engine.lock`, format 1, TOML, written only by 
 format = 1
 tombstones = ["<retired name>", …]          omitted when empty
 [[entry]]                                    sorted by id
-id         = "<first-shipped id>"            what saved files hold
-current    = "<id the registry has now>"     omitted while equal to id
-class      = "<app class>"                   PC: command, query, shell, tool, hold. EC: command, query, effect
-args       = "<16 hex digits>"               omitted for classes saved without arguments
-aliases    = ["<every intermediate id>"]     flattened: no chains, at most 64
-migrations = [{ from = "<hash>", name = "<app migration>" }, …]   at most 64, applied in order
+id          = "<first-shipped id>"           what saved files hold
+current     = "<id the registry has now>"    omitted while equal to id
+class       = "<app class>"                  PC: command, query, shell, tool, hold, workspace. EC: command, query, effect
+persistable = true | false                   saved with arguments; false for queries, tools and other ids saved bare
+args        = "<16 hex digits>"              present exactly when persistable
+aliases     = ["<every intermediate id>"]    flattened: no chains, at most 64
+migrations  = [{ from = "<hash>", ops = [{ op = "rename", from, to } | { op = "default", key, value } | { op = "remove", key }, …] }, …]
 ```
 
-- **Args hash.** The first 8 bytes of SHA-256 over the sorted, deduplicated argument keys, one per line. PC reads the keys from each command's params text, EC from its parsed params schema, and EC effects use their parameter ids. Queries are never saved with arguments, so they carry no hash; `persistable = false` is that class.
-- **Bounds.** A lock is at most 8 MiB, 65,536 entries and 65,536 tombstones. A name is 1 to 256 bytes of printable ASCII without quotes, backslashes or spaces. A class is 1 to 32 lowercase letters, digits or dashes.
-- **Edits.** `--rename OLD=NEW` keeps the first-shipped id and moves the old current id into `aliases`. `--retire ID` moves every name of the entry to `tombstones`. `--migrate ID=NAME` records a migration from the locked hash. No edit takes a name another entry or a tombstone holds.
-- **Check.** `craft_idmap::check(lock, registry, migrations)` is pure. Each finding is blocking unless marked *update*:
+- **Args hash.** The first 8 bytes of SHA-256 over the sorted, deduplicated argument keys, one per line. PC reads the keys from each command's params text, ignoring whitespace around `:`; EC reads its parsed params schema, and EC effects use their parameter ids. Interim limit: the hash sees key names only, so a change of an argument's type or unit is invisible to the check until typed handlers (TYPED) replace the params text.
+- **Migrations are data.** A rename moves a present key, a default fills an absent one, and a remove drops one. No key an entry's migrations read may also be written by them, so applying the whole list again changes nothing, and arguments already in the current shape pass through unchanged. `--migrate ID=rename:OLD:NEW,default:KEY:VALUE,remove:KEY` records operations from the locked hash and folds them into the earlier ones: a later rename of a written key retargets the earlier write, and a later remove turns an earlier rename into a remove.
+- **Bounds.** A lock is at most 8 MiB, 65,536 entries and 65,536 tombstones. An entry holds at most 64 aliases, 64 migrations and 64 operations in each. A name is 1 to 256 bytes of printable ASCII without quotes, backslashes or spaces. A class is 1 to 32 lowercase letters, digits or dashes.
+- **Edits.** `--rename OLD=NEW` keeps the first-shipped id and moves the old current id into `aliases`. `--retire ID` moves every name of the entry to `tombstones`. `--class ID=CLASS` and `--persistable ID=true|false` confirm a reclassification. No edit takes a name another entry or a tombstone holds.
+- **Check.** `craft_idmap::check(lock, registry)` is pure. Each finding is blocking unless marked *update*:
 
 | Finding | Meaning |
 |---|---|
 | `EmptyRegistry`, `EmptyLock` (*update* seeds) | Nothing to compare: the check never passes vacuously |
 | `Unlisted` (*update*) | A registered id has no entry |
-| `Stale` (*update*) | A class change, an argument hash appearing or disappearing, or a change a recorded migration covers |
+| `Stale` (*update*) | The argument hash changed and a migration from the locked hash is recorded |
 | `Missing` | An entry's current id is no longer registered: an unaliased removal |
 | `Reused` | A registered id is a tombstone or an earlier name of another entry |
 | `ArgsChanged` | The argument hash changed with no migration from the locked hash |
-| `UnknownMigration` | The lock names a migration the app does not register |
+| `ClassChanged`, `PersistableChanged` | The registry reclassified the id; confirm with `--class` or `--persistable` |
+| `ArgumentReused`, `MigrationTarget` | A migration reads a key the command takes again, or writes one it does not take |
 | `Duplicate` | The registry lists an id twice |
-| `Conflict`, `Cycle` | A name is claimed twice, or aliases point at each other's current ids |
+| `Conflict` | A name is claimed by two entries or by an entry and a tombstone; an alias cycle is always one |
 
-- **Resolve.** `Resolver::new(lock)` refuses a lock with a `Conflict` or `Cycle`. `resolve(persisted, args, migrations)` returns `Current { id, args }` after running every recorded migration in order, or `Unknown`, `Tombstoned` or `MigrationFailed`. Saved arguments carry no hash, so every migration is idempotent on arguments already in the new shape. `persisted(current)` gives the first-shipped id that saves write.
-- **Apps.** Each app passes one `Site` per load path to `resolve_persisted(site, id, args)`; one test matches on every `Site` and drives that real path with an old id and argument under a simulated rename. An unresolved reference is inert, keeps its saved bytes, and reports a typed `Unresolved` naming the site.
-  - PhotoCraft resolves at use, so saved data is never rewritten: Smart Filters when they render and are authorized, Action steps when engine, panel, Batch, droplet or Record Again playback runs them, and keyboard shortcuts as preferences and shortcut sets load. Layer details show an unresolved filter's reason. A filter or step created now stores the id it ran.
-  - EffectCraft resolves effect ids when a project opens or is imported or a template loads, and when a preset applies; it resolves replay steps and script commands when they run. Project and preset saves write each effect's first-shipped id. An open reports unresolved effects with its toast, and an import with its warnings.
+- **Resolve.** `Resolver::new(lock)` refuses a lock with a `Conflict`. `resolve(persisted, args)` applies the entry's operations to `args` in place and returns `Current(id)`, `Unknown` or `Tombstoned`. `persisted(current)` gives the first-shipped id.
+- **App layer.** `Shipped<Site>` holds an app's committed lock. Each app names its load paths as variants of its `Site` type and resolves through `Shipped::resolve` or `Shipped::current`, which return a typed `Unresolved { site, id }`. A persisted field is a `PersistedId`, which exposes no string: `Shipped::load` turns it into the current id (an unresolved one keeps its saved bytes and returns the reason), and `Shipped::save` writes the first-shipped id. `simulate(lock, f)` (feature `simulate`, for tests) replaces the lock on one thread.
+- **Apps.** One test in each app matches on every `Site` and drives that real path with an old id and argument under a simulated rename, then saves and finds the first-shipped id in the bytes. An unresolved reference is inert, keeps its saved bytes and is reported.
+  - PhotoCraft resolves `.pcraft` Smart Filters when the document is read and writes the first-shipped id when it is saved; every later read sees the current id. Action steps and script files resolve when they run, and recorded steps store the first-shipped id. Keyboard shortcuts resolve as preferences load and are saved under the first-shipped id. Toolbars store tool names, not command ids.
+  - EffectCraft resolves effect ids, and runs their operations, when a project opens or is imported or a template loads and when a preset applies; it resolves replay steps, script commands and keyboard shortcut overrides when they are read. Project, autosave, preset and journal writes use the first-shipped id.
 - **Gate.** A `cargo test` in each app builds the registry list, checks it against the committed lock and requires the file to be the lock's own text. `cargo xtask engine-lock [--check | --update …]` runs that test, with the edits passed in `CRAFT_ENGINE_LOCK_ARGS`.
 
 ## Capabilities

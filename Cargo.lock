@@ -2368,8 +2368,10 @@ dependencies = [
 name = "craft-idmap"
 version = "0.1.0"
 dependencies = [
+ "craft-idmap",
  "proptest",
  "serde",
+ "serde_json",
  "sha2 0.10.9",
  "thiserror 2.0.21",
  "toml",
