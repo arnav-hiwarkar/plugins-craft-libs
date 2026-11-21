@@ -310,19 +310,24 @@ files = [
 craft-libs package from one git source, as the "One framework source" rule in
 `docs/plugin-platform/contracts/conformance.md` says. It reads no files and builds for `wasm32`.
 
-- `check(lock_text, &policy)` returns the `Finding`s, or an `Error` for an empty lock, a lock with
-  no craft-libs package outside the exceptions, text that is not a lock, a craft-libs source
-  without a full commit, or a lock over 16 MiB. No findings is the only pass.
-- `Policy::default()` has no exceptions. `Policy::except(package, reason)` names one, and refuses
-  a blank or multi-line reason and a package named twice.
-- A `Finding` is `Duplicate` (a package from more than one source), `Stray` (a package from a
-  source other than the framework source), `UnusedException` or `Tied` (no source holds more
-  packages than every other). `Display` prints each with the full sources.
+- `check(lock_text, &policy)` returns the `Finding`s, or an `Error` for an empty lock, a lock
+  where no package resolves from the framework source (with the other findings), text that is
+  not a lock, a craft-libs source without a full commit, or a lock over 16 MiB. No findings is
+  the only pass.
+- `Policy::new(framework)` names the app's framework `Source`, a `Repo` and a full commit, with
+  no exceptions. `Policy::except(package, source, reason)` pins one package to another source,
+  and refuses a blank or multi-line reason and a package named twice.
+- A `Finding` is `Duplicate` (a craft-libs package name that also resolves from any other
+  source, a path and a registry included), `Stray` (a package from a source other than the
+  framework source), `Drifted` (an excepted package from a source other than its pinned one) or
+  `UnusedException`. `Display` prints each with the full sources.
 
 ```rust
-use craft_testkit::lockcheck::{Policy, check};
+use craft_testkit::lockcheck::{Policy, Repo, Source, check};
 
-let policy = Policy::default().except("craft-ui", "EffectCraft keeps craft-ui 5a7a63a until EC-UI-PORT")?;
+let framework = Source::new(Repo::Fork, "6e4df1d034883c90af908d3833aa3be7e377a7ab")?;
+let ui = Source::new(Repo::Upstream, "5a7a63a21dd03dd1a2bc6c308a3a6ce818caae87")?;
+let policy = Policy::new(framework).except("craft-ui", ui, "EffectCraft keeps craft-ui 5a7a63a until EC-UI-PORT")?;
 let findings = check(include_str!("../Cargo.lock"), &policy)?;
 assert!(findings.is_empty(), "{}", findings.iter().map(|f| f.to_string()).collect::<Vec<_>>().join("\n"));
 ```

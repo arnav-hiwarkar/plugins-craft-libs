@@ -83,12 +83,15 @@ The A and B arms run in one binary under distinct ids until cutover. B ids exist
 
 Every package of the craft-libs workspace resolves from one git source in an app's `Cargo.lock`, so a framework crate cannot quietly use an old upstream copy of something the platform replaced. `craft_testkit::lockcheck`, behind the `lockcheck` feature, checks it, and each app runs it as `CONF-one-source`.
 
-- A craft-libs package is one whose source is `git+` on `github.com/storytold/craft-libs` or `github.com/arnav-hiwarkar/craft-libs-plugin-beta`, whatever the scheme, case, `.git` suffix or trailing `/`. Names are not used.
-- A source is the repo, the requested reference (`rev=`, `branch=` or `tag=`) and the full resolved commit, as Cargo keys it. The same commit from the other repo, or under another reference, is another source.
-- The framework source is the one that holds the most craft-libs packages outside the exceptions.
-- An exception is a package and a one-line reason. It lets that package resolve from another single source.
-- The check reports a package that resolves from more than one source (an exception does not excuse this), a package from a source other than the framework source, an exception that matches nothing outside the framework source, and an even split with no framework source.
-- An empty lock, a lock with no craft-libs package outside the exceptions, text that is not a lock, a craft-libs source without a full commit and a lock over 16 MiB are errors, never a pass.
+- A craft-libs package is one whose source is `git+https://github.com/storytold/craft-libs` or `git+https://github.com/arnav-hiwarkar/craft-libs-plugin-beta`, with case, a `.git` suffix and a trailing `/` folded. Names are not used to find them.
+- Each app names its framework source, a repo and a full commit. It is never inferred.
+- An exception is a package, the source it is pinned to and a one-line reason.
+- The check reports four things:
+  - a craft-libs package whose name also resolves from any other source: another reference, another scheme or repo, a registry or a path;
+  - a craft-libs package from a source other than the framework source;
+  - an excepted package from a source other than its pinned one;
+  - an exception that matches nothing outside the framework source.
+- These are errors, never a pass: an empty lock, a lock where no package resolves from the framework source (the error carries the other findings), text that is not a lock, a craft-libs source without a full commit, and a lock over 16 MiB.
 
 ## Eligibility and verdicts
 
