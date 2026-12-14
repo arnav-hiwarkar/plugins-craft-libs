@@ -71,7 +71,7 @@ core-graphics2 = { version = "=0.6.1", default-features = false, features = ["di
 
 # Linux reads `/proc`; elsewhere `sysinfo` gives the system's available memory (MIT).
 [target.'cfg(any(target_os = "macos", windows))'.dependencies]
-sysinfo = { version = "=0.39.6", default-features = false, features = ["system"], optional = true }
+sysinfo = { version = "=0.40.3", default-features = false, features = ["system"], optional = true }
 
 [target.'cfg(windows)'.dependencies]
 clipboard-win = { version = "5.3.1", features = ["std"], optional = true }
@@ -83,7 +83,7 @@ xcap = { version = "=0.9.8", optional = true }
 wasm-bindgen = { version = "0.2", optional = true }
 js-sys = { version = "0.3", optional = true }
 web-sys = { version = "0.3", features = ["Window", "Document", "HtmlElement", "HtmlAnchorElement", "Blob", "BlobPropertyBag", "Url", "Node", "Element", "MediaQueryList"], optional = true }
-rfd = { version = "0.17.2", default-features = false, optional = true }
+rfd = { version = "0.18.0", default-features = false, optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]

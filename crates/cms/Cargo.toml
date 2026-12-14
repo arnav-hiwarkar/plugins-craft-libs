@@ -21,4 +21,4 @@ rayon = { workspace = true }
 
 [dev-dependencies]
 craft-testkit = { workspace = true }
-moxcms = "0.8"
+moxcms = "0.9"
